@@ -105,6 +105,7 @@ export function ParkingProvider({ children }) {
     soundEnabled,
     voiceEnabled,
     liftState,
+    userRole: userSession.role,
   };
 
   const totalSlots = slots.length;
@@ -166,9 +167,14 @@ export function ParkingProvider({ children }) {
     [slots, lastParkedTicket]
   );
 
-  // Continuous smooth vertical lift travel (Up / Down / Bay G) until limit or Stop is pressed
+  // Continuous smooth vertical lift travel (Operator only)
   const jogLift = useCallback(
     (delta) => {
+      if (stateRef.current.userRole !== 'operator') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Operator role required for manual lift jog.', 'warning');
+        return;
+      }
       if (stateRef.current.emergencyStopped) {
         playParkingSound('warning', stateRef.current.soundEnabled);
         showToast('Emergency Stop active! Reset system first.', 'error');
@@ -275,6 +281,10 @@ export function ParkingProvider({ children }) {
   );
 
   const stopLiftMotion = useCallback(() => {
+    if (stateRef.current.userRole !== 'operator') {
+      showToast('Operator role required to stop tower machinery.', 'warning');
+      return;
+    }
     clearSimTimer();
     setLiftState((prev) => ({
       ...prev,
@@ -287,9 +297,14 @@ export function ParkingProvider({ children }) {
     showToast('Lift movement stopped.', 'warning');
   }, [clearSimTimer, showToast]);
 
-  // PARK VEHICLE SIMULATION
+  // PARK VEHICLE SIMULATION (Driver role only)
   const startParkVehicle = useCallback(
     (vehicleInfo, preferredSlotId = null) => {
+      if (stateRef.current.userRole !== 'driver') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Switch to Driver App role to park a vehicle.', 'warning');
+        return false;
+      }
       if (stateRef.current.emergencyStopped) {
         playParkingSound('warning', stateRef.current.soundEnabled);
         showToast('Emergency Stop active! Reset system before operating lift.', 'error');
@@ -576,9 +591,14 @@ export function ParkingProvider({ children }) {
     [pendingExit, clearSimTimer, showToast, announce]
   );
 
-  // STACK MANAGEMENT: Move parked vehicle between levels
+  // STACK MANAGEMENT: Move parked vehicle between levels (Operator role only)
   const moveVehicleBetweenSlots = useCallback(
     (fromSlotId, toSlotId) => {
+      if (stateRef.current.userRole !== 'operator') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Operator role required to move vehicles between levels.', 'warning');
+        return false;
+      }
       if (stateRef.current.emergencyStopped) {
         showToast('Emergency Stop active! Cannot move vehicles.', 'error');
         return false;
@@ -669,9 +689,14 @@ export function ParkingProvider({ children }) {
     [clearSimTimer, addHistory, showToast, announce]
   );
 
-  // BOOKING / RESERVATION
+  // BOOKING / RESERVATION (Driver role only)
   const reserveSlot = useCallback(
     (slotId, reservationInfo) => {
+      if (stateRef.current.userRole !== 'driver') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Switch to Driver App role to book a slot.', 'warning');
+        return false;
+      }
       const slot = stateRef.current.slots.find((s) => s.id === slotId);
       const compat = isSlotCompatible(slot, reservationInfo.type);
       if (!compat.ok) {
@@ -747,6 +772,10 @@ export function ParkingProvider({ children }) {
 
   const completePayment = useCallback(
     (method = 'UPI') => {
+      if (stateRef.current.userRole !== 'driver') {
+        showToast('Billing & gate payment is only for Driver App role.', 'warning');
+        return;
+      }
       if (!pendingExit) return;
       const { vehicle, fromSlotId, charge } = pendingExit;
       setRevenueToday((r) => r + charge.total);
@@ -789,6 +818,11 @@ export function ParkingProvider({ children }) {
   }, [clearSimTimer, showToast, announce]);
 
   const resetEmergencyStop = useCallback(() => {
+    if (stateRef.current.userRole !== 'operator') {
+      playParkingSound('warning', stateRef.current.soundEnabled);
+      showToast('Only Tower Operator can reset Emergency Stop.', 'error');
+      return;
+    }
     setEmergencyStopped(false);
     setLiftState({
       active: false,
@@ -806,6 +840,11 @@ export function ParkingProvider({ children }) {
 
   const toggleSlotMaintenance = useCallback(
     (slotId) => {
+      if (stateRef.current.userRole !== 'operator') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Operator role required to change bay maintenance.', 'warning');
+        return;
+      }
       setSlots((prev) =>
         prev.map((s) => {
           if (s.id !== slotId) return s;

@@ -18,21 +18,33 @@ import {
 
 export default function SlotSelectionScreen() {
   const {
+    userSession,
     slots,
     entryDraft,
     setEntryDraft,
     startParkVehicle,
     reserveSlot,
     checkInReservation,
+    toggleSlotMaintenance,
     showToast,
   } = useParking();
 
+  const isOperator = userSession.role === 'operator';
   const [mode, setMode] = useState('park');
   const [reservePlate, setReservePlate] = useState('TN-09-NEW-2026');
   const [reserveWindow, setReserveWindow] = useState('Next 1 Hour');
   const [vehicleType, setVehicleType] = useState(entryDraft.type || 'sedan');
 
   const handleSlotClick = (slot) => {
+    if (isOperator) {
+      if (slot.status === 'reserved') {
+        checkInReservation(slot.id);
+      } else {
+        toggleSlotMaintenance(slot.id);
+      }
+      return;
+    }
+
     if (slot.status === 'reserved') {
       checkInReservation(slot.id);
       return;
@@ -64,32 +76,38 @@ export default function SlotSelectionScreen() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-base font-extrabold text-white">Slots &amp; Booking</h1>
+          <h1 className="text-base font-extrabold text-white">
+            {isOperator ? 'Bay Status & Maintenance' : 'Slots & Booking'}
+          </h1>
           <p className="text-[11px] text-slate-400">
-            L1–L3 support SUVs; Bay C (L1–L3) has EV fast charging.
+            {isOperator
+              ? 'Tap any free/maintenance bay to toggle service lock.'
+              : 'L1–L3 support SUVs; Bay C (L1–L3) has EV fast charging.'}
           </p>
         </div>
 
-        <div className="flex rounded-xl border border-[#183844] bg-[#07161C] p-1">
-          <button
-            type="button"
-            onClick={() => setMode('park')}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-              mode === 'park' ? 'bg-[#FF6B2C] text-slate-950' : 'text-slate-300'
-            }`}
-          >
-            Park Now
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('reserve')}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
-              mode === 'reserve' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300'
-            }`}
-          >
-            Book Slot
-          </button>
-        </div>
+        {!isOperator && (
+          <div className="flex rounded-xl border border-[#183844] bg-[#07161C] p-1">
+            <button
+              type="button"
+              onClick={() => setMode('park')}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                mode === 'park' ? 'bg-[#FF6B2C] text-slate-950' : 'text-slate-300'
+              }`}
+            >
+              Park Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('reserve')}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                mode === 'reserve' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300'
+              }`}
+            >
+              Book Slot
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3 space-y-2.5">

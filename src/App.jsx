@@ -13,7 +13,9 @@ import {
   CheckCircle2,
   AlertTriangle,
   Info,
-  ArrowLeft,
+  History,
+  ShieldAlert,
+  Grid3X3,
 } from 'lucide-react';
 import { ParkingProvider, useParking } from './context/ParkingContext';
 import WelcomeScreen from './screens/WelcomeScreen';
@@ -30,6 +32,7 @@ function VertiParkShell() {
   const {
     activeScreen,
     setActiveScreen,
+    userSession,
     availableCount,
     totalSlots,
     emergencyStopped,
@@ -43,13 +46,23 @@ function VertiParkShell() {
     pendingExit,
   } = useParking();
 
-  const bottomNav = [
-    { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
-    { id: 'entry', label: 'Park', icon: LogIn },
-    { id: 'tower', label: 'Tower', icon: Layers, pulse: liftState.active },
-    { id: 'exit', label: 'Exit', icon: LogOut },
-    { id: 'payment', label: 'Pay', icon: CreditCard, badge: pendingExit ? '1' : null },
-  ];
+  const isOperator = userSession.role === 'operator';
+
+  const bottomNav = isOperator
+    ? [
+        { id: 'dashboard', label: 'Console', icon: LayoutDashboard },
+        { id: 'tower', label: 'Tower', icon: Layers, pulse: liftState.active },
+        { id: 'slots', label: 'Bays', icon: Grid3X3 },
+        { id: 'history', label: 'Logs', icon: History },
+        { id: 'emergency', label: 'System', icon: ShieldAlert },
+      ]
+    : [
+        { id: 'dashboard', label: 'Home', icon: LayoutDashboard },
+        { id: 'entry', label: 'Park', icon: LogIn },
+        { id: 'tower', label: 'Tower', icon: Layers, pulse: liftState.active },
+        { id: 'exit', label: 'Exit', icon: LogOut },
+        { id: 'payment', label: 'Pay', icon: CreditCard, badge: pendingExit ? '1' : null },
+      ];
 
   const renderScreen = () => {
     switch (activeScreen) {
@@ -76,7 +89,9 @@ function VertiParkShell() {
     }
   };
 
-  const isSubScreen = ['slots', 'history', 'emergency'].includes(activeScreen);
+  const isSubScreen = isOperator
+    ? false
+    : ['slots', 'history', 'emergency'].includes(activeScreen);
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center sm:px-4 sm:py-5">
@@ -140,6 +155,15 @@ function VertiParkShell() {
                   <div className="flex items-center gap-1.5">
                     <span className="text-[13px] sm:text-sm font-extrabold tracking-tight text-white">
                       VertiPark
+                    </span>
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[9px] font-extrabold uppercase ${
+                        isOperator
+                          ? 'bg-[#FF6B2C]/20 border border-[#FF6B2C]/40 text-[#FF6B2C]'
+                          : 'bg-cyan-500/15 border border-cyan-400/30 text-cyan-300'
+                      }`}
+                    >
+                      {isOperator ? 'OP' : 'DRV'}
                     </span>
                     <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-emerald-300">
                       {availableCount}/{totalSlots}

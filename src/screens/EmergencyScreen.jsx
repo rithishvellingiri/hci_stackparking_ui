@@ -12,6 +12,8 @@ import { useParking } from '../context/ParkingContext';
 
 export default function EmergencyScreen() {
   const {
+    userSession,
+    setActiveScreen,
     emergencyStopped,
     triggerEmergencyStop,
     resetEmergencyStop,
@@ -20,6 +22,8 @@ export default function EmergencyScreen() {
     maintenanceCount,
     toggleSlotMaintenance,
   } = useParking();
+
+  const isOperator = userSession.role === 'operator';
 
   return (
     <div className="space-y-4">
@@ -59,14 +63,27 @@ export default function EmergencyScreen() {
         </div>
 
         {emergencyStopped ? (
-          <button
-            type="button"
-            onClick={resetEmergencyStop}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3 text-xs font-extrabold text-slate-950 hover:brightness-110 transition"
-          >
-            <RotateCcw className="h-4 w-4" />
-            <span>Reset &amp; Resume Tower</span>
-          </button>
+          isOperator ? (
+            <button
+              type="button"
+              onClick={resetEmergencyStop}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 py-3 text-xs font-extrabold text-slate-950 hover:brightness-110 transition"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>Reset &amp; Resume Tower</span>
+            </button>
+          ) : (
+            <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs text-amber-200 flex items-center justify-between gap-2">
+              <span>Operator clearance required to reset E-STOP.</span>
+              <button
+                type="button"
+                onClick={() => setActiveScreen('welcome')}
+                className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 shrink-0"
+              >
+                Switch Role
+              </button>
+            </div>
+          )
         ) : (
           <button
             type="button"
@@ -113,7 +130,7 @@ export default function EmergencyScreen() {
             <span>Slot Maintenance</span>
           </div>
           <span className="flex items-center gap-1 text-[10px] text-emerald-300">
-            <ShieldCheck className="h-3 w-3" /> Occupied safe
+            <ShieldCheck className="h-3 w-3" /> {isOperator ? 'Tap to toggle' : 'Operator only'}
           </span>
         </div>
 
@@ -122,8 +139,9 @@ export default function EmergencyScreen() {
             <button
               key={slot.id}
               type="button"
+              disabled={!isOperator}
               onClick={() => toggleSlotMaintenance(slot.id)}
-              className={`rounded-xl border px-2 py-2 text-center text-xs font-bold transition ${
+              className={`rounded-xl border px-2 py-2 text-center text-xs font-bold transition disabled:opacity-60 disabled:cursor-not-allowed ${
                 slot.status === 'maintenance'
                   ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                   : slot.status === 'occupied'

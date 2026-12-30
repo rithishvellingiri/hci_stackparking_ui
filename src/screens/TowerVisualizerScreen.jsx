@@ -19,6 +19,7 @@ import { LEVELS, VEHICLE_TYPES, isSlotCompatible } from '../data/parkingConfig';
 
 export default function TowerVisualizerScreen() {
   const {
+    userSession,
     slots,
     liftState,
     emergencyStopped,
@@ -35,6 +36,8 @@ export default function TowerVisualizerScreen() {
     entryDraft,
     showToast,
   } = useParking();
+
+  const isOperator = userSession.role === 'operator';
 
   const [inspectedSlotId, setInspectedSlotId] = useState('L1-A');
   const [movingFromSlotId, setMovingFromSlotId] = useState(null);
@@ -228,62 +231,91 @@ export default function TowerVisualizerScreen() {
         </div>
       </div>
 
-      {/* Stack Controller Deck (6 Action Buttons) */}
+      {/* Stack Controller Deck (Operator Mechanical Controls vs Driver Actions) */}
       <section className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={() => jogLift(1)}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white shadow-sm hover:bg-blue-500 active:scale-95 transition"
-          >
-            <ArrowUp className="h-3.5 w-3.5 shrink-0" /> Move Up
-          </button>
-          <button
-            type="button"
-            onClick={() => jogLift(-1)}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-slate-200 hover:border-cyan-400 active:scale-95 transition"
-          >
-            <ArrowDown className="h-3.5 w-3.5 shrink-0" /> Move Down
-          </button>
-          <button
-            type="button"
-            onClick={stopLiftMotion}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#FF6B2C]/60 bg-[#FF6B2C]/15 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-[#FF6B2C] active:scale-95 transition"
-          >
-            <Square className="h-3 w-3 fill-current shrink-0" /> Stop
-          </button>
+        {isOperator ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-1.5">
+            <button
+              type="button"
+              onClick={() => jogLift(1)}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white shadow-sm hover:bg-blue-500 active:scale-95 transition"
+            >
+              <ArrowUp className="h-3.5 w-3.5 shrink-0" /> Move Up
+            </button>
+            <button
+              type="button"
+              onClick={() => jogLift(-1)}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-slate-200 hover:border-cyan-400 active:scale-95 transition"
+            >
+              <ArrowDown className="h-3.5 w-3.5 shrink-0" /> Move Down
+            </button>
+            <button
+              type="button"
+              onClick={stopLiftMotion}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#FF6B2C]/60 bg-[#FF6B2C]/15 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-[#FF6B2C] active:scale-95 transition"
+            >
+              <Square className="h-3 w-3 fill-current shrink-0" /> Stop
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveScreen('entry')}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-slate-950 hover:brightness-110 active:scale-95 transition"
-          >
-            <CarFront className="h-3.5 w-3.5 shrink-0" /> Park
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (inspectedSlot?.status === 'occupied') {
-                startRetrieveVehicle(inspectedSlot.id);
-              } else {
-                setActiveScreen('exit');
-              }
-            }}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-cyan-400/50 bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition"
-          >
-            <LogOut className="h-3.5 w-3.5 shrink-0" /> Retrieve
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              triggerEmergencyStop();
-              setActiveScreen('emergency');
-            }}
-            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-red-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white hover:bg-red-700 active:scale-95 transition"
-          >
-            <OctagonAlert className="h-3.5 w-3.5 shrink-0" /> E-Stop
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => jogLift(0)}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-cyan-400/50 bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition"
+            >
+              <CarFront className="h-3.5 w-3.5 shrink-0" /> Bay G
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveScreen('slots')}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-2 py-2 text-xs sm:text-[11px] font-bold text-amber-200 active:scale-95 transition"
+            >
+              <Wrench className="h-3.5 w-3.5 shrink-0" /> Bay Maint
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerEmergencyStop();
+                setActiveScreen('emergency');
+              }}
+              className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-red-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white hover:bg-red-700 active:scale-95 transition"
+            >
+              <OctagonAlert className="h-3.5 w-3.5 shrink-0" /> E-Stop
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveScreen('entry')}
+              className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-emerald-500 px-2 py-2 text-xs font-extrabold text-slate-950 hover:brightness-110 active:scale-95 transition"
+            >
+              <CarFront className="h-3.5 w-3.5 shrink-0" /> Park
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (inspectedSlot?.status === 'occupied') {
+                  startRetrieveVehicle(inspectedSlot.id);
+                } else {
+                  setActiveScreen('exit');
+                }
+              }}
+              className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-cyan-400/50 bg-[#07161C] px-2 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" /> Retrieve
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerEmergencyStop();
+                setActiveScreen('emergency');
+              }}
+              className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl bg-red-600 px-2 py-2 text-xs font-extrabold text-white hover:bg-red-700 active:scale-95 transition"
+            >
+              <OctagonAlert className="h-3.5 w-3.5 shrink-0" /> E-Stop
+            </button>
+          </div>
+        )}
       </section>
 
       {inspectedSlot && (
@@ -330,22 +362,32 @@ export default function TowerVisualizerScreen() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMovingFromSlotId(inspectedSlot.id)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-cyan-200"
-                >
-                  <MoveRight className="h-3.5 w-3.5" /> Move Level
-                </button>
+              {isOperator ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMovingFromSlotId(inspectedSlot.id)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-cyan-200"
+                  >
+                    <MoveRight className="h-3.5 w-3.5" /> Move Level
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startRetrieveVehicle(inspectedSlot.id)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950"
+                  >
+                    <LogOut className="h-3.5 w-3.5" /> Dispatch Exit
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   onClick={() => startRetrieveVehicle(inspectedSlot.id)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950"
+                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950"
                 >
-                  <LogOut className="h-3.5 w-3.5" /> Retrieve
+                  <LogOut className="h-3.5 w-3.5" /> Retrieve to Bay G
                 </button>
-              </div>
+              )}
             </>
           ) : inspectedSlot.status === 'reserved' && inspectedSlot.reservation ? (
             <>
@@ -357,45 +399,51 @@ export default function TowerVisualizerScreen() {
                   Window: {inspectedSlot.reservation.window}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => checkInReservation(inspectedSlot.id)}
-                  className="flex items-center justify-center gap-1 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950"
-                >
-                  <LogIn className="h-3.5 w-3.5" /> Check-In Now
-                </button>
-                <button
-                  type="button"
-                  onClick={() => cancelReservation(inspectedSlot.id)}
-                  className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 py-2.5 text-xs font-bold text-rose-200"
-                >
-                  <XCircle className="h-3.5 w-3.5" /> Cancel Book
-                </button>
-              </div>
+              {isOperator ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => checkInReservation(inspectedSlot.id)}
+                    className="flex items-center justify-center gap-1 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950"
+                  >
+                    <LogIn className="h-3.5 w-3.5" /> Check-In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cancelReservation(inspectedSlot.id)}
+                    className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 py-2.5 text-xs font-bold text-rose-200"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Cancel Book
+                  </button>
+                </div>
+              ) : (
+                <div className="text-[11px] text-amber-200">
+                  Reserved bay. Use Exit/Check-in or switch to Operator to manage booking.
+                </div>
+              )}
             </>
+          ) : isOperator ? (
+            <button
+              type="button"
+              onClick={() => toggleSlotMaintenance(inspectedSlot.id)}
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-slate-200"
+            >
+              <Wrench className="h-3.5 w-3.5" />{' '}
+              {inspectedSlot.status === 'maintenance' ? 'Set Available' : 'Set Maintenance'}
+            </button>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={inspectedSlot.status !== 'available'}
-                onClick={() => {
-                  setEntryDraft({ ...entryDraft, selectedSlotId: inspectedSlot.id });
-                  setActiveScreen('entry');
-                }}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
-              >
-                <LogIn className="h-3.5 w-3.5" /> Park Here
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleSlotMaintenance(inspectedSlot.id)}
-                className="flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-slate-200"
-              >
-                <Wrench className="h-3.5 w-3.5" />{' '}
-                {inspectedSlot.status === 'maintenance' ? 'Set Available' : 'Maintenance'}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={inspectedSlot.status !== 'available'}
+              onClick={() => {
+                setEntryDraft({ ...entryDraft, selectedSlotId: inspectedSlot.id });
+                setActiveScreen('entry');
+              }}
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
+            >
+              <LogIn className="h-3.5 w-3.5" />{' '}
+              {inspectedSlot.status === 'available' ? 'Park Here' : 'Bay Unavailable'}
+            </button>
           )}
         </section>
       )}

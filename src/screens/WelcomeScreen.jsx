@@ -26,8 +26,8 @@ export default function WelcomeScreen() {
   const [role, setRole] = useState('driver');
 
   return (
-    <div className="flex min-h-full flex-col justify-between gap-5 py-2">
-      <div className="space-y-5">
+    <div className="flex min-h-full flex-col justify-between gap-4 py-1">
+      <div className="space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF6B2C] to-amber-500 text-slate-950 shadow-lg shadow-orange-500/25">
@@ -69,8 +69,8 @@ export default function WelcomeScreen() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {[
-              { id: 'driver', label: 'Driver App', sub: 'Park & Retrieve' },
-              { id: 'operator', label: 'Operator', sub: 'Tower Admin' },
+              { id: 'driver', label: 'Driver App', sub: 'Park, Retrieve & Pay' },
+              { id: 'operator', label: 'Operator', sub: 'Tower Control & Maint' },
             ].map((item) => (
               <button
                 key={item.id}
