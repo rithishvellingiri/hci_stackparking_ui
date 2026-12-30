@@ -99,13 +99,13 @@ export default function TowerVisualizerScreen() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#183844] bg-[#07161C] p-2.5 space-y-1.5">
-        <div className="grid grid-cols-10 gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 px-1 pb-0.5">
-          <div className="col-span-1">Lvl</div>
-          <div className="col-span-2 text-center">Bay A</div>
+      <div className="rounded-2xl border border-[#183844] bg-[#07161C] p-2 sm:p-2.5 space-y-1.5">
+        <div className="grid grid-cols-10 gap-1 sm:gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 px-0.5 pb-0.5">
+          <div className="col-span-1 text-center">Lvl</div>
+          <div className="col-span-2 text-center">A</div>
           <div className="col-span-3 text-center text-[#FF6B2C]">Lift</div>
-          <div className="col-span-2 text-center">Bay B</div>
-          <div className="col-span-2 text-center">Bay C</div>
+          <div className="col-span-2 text-center">B</div>
+          <div className="col-span-2 text-center">C</div>
         </div>
 
         {LEVELS.map((lvl) => {
@@ -124,7 +124,7 @@ export default function TowerVisualizerScreen() {
               <button
                 type="button"
                 onClick={() => handleRackSlotClick(slot)}
-                className={`w-full h-12 rounded-xl border p-1 flex flex-col justify-between text-left transition ${
+                className={`w-full min-h-[48px] rounded-xl border p-1 flex flex-col justify-between text-left transition ${
                   isTarget
                     ? 'border-[#FF6B2C] bg-[#FF6B2C]/20 ring-1 ring-[#FF6B2C]'
                     : canMoveInto
@@ -172,15 +172,15 @@ export default function TowerVisualizerScreen() {
           };
 
           return (
-            <div key={lvl} className="grid grid-cols-10 gap-1.5 items-center">
+            <div key={lvl} className="grid grid-cols-10 gap-1 sm:gap-1.5 items-center">
               <div className="col-span-1 text-center">
-                <div className="font-mono-tech text-[11px] font-extrabold text-white">L{lvl}</div>
-                {lvl <= 3 && <div className="text-[8px] text-cyan-300">SUV</div>}
+                <div className="font-mono-tech text-[10px] sm:text-[11px] font-extrabold text-white">L{lvl}</div>
+                {lvl <= 3 && <div className="text-[7px] sm:text-[8px] text-cyan-300">SUV</div>}
               </div>
 
               <div className="col-span-2">{renderCell(bayA)}</div>
 
-              <div className="col-span-3 h-12 rounded-xl border border-[#183844] bg-[#040C10] flex items-center justify-center px-1">
+              <div className="col-span-3 min-h-[48px] rounded-xl border border-[#183844] bg-[#040C10] flex items-center justify-center px-1">
                 {liftHere ? (
                   <div
                     className={`flex items-center gap-1 rounded-lg px-1.5 py-1 text-[9px] font-extrabold ${
@@ -228,37 +228,37 @@ export default function TowerVisualizerScreen() {
         </div>
       </div>
 
-      {/* Stack Controller Deck (6 Action Buttons inspired by Image 2) */}
-      <section className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5 space-y-2">
-        <div className="grid grid-cols-3 gap-1.5">
+      {/* Stack Controller Deck (6 Action Buttons) */}
+      <section className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-1.5">
           <button
             type="button"
             onClick={() => jogLift(1)}
-            className="flex items-center justify-center gap-1 rounded-xl bg-blue-600 py-2.5 text-[11px] font-extrabold text-white shadow-sm hover:bg-blue-500 active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white shadow-sm hover:bg-blue-500 active:scale-95 transition"
           >
-            <ArrowUp className="h-3.5 w-3.5" /> Move Up
+            <ArrowUp className="h-3.5 w-3.5 shrink-0" /> Move Up
           </button>
           <button
             type="button"
             onClick={() => jogLift(-1)}
-            className="flex items-center justify-center gap-1 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-[11px] font-bold text-slate-200 hover:border-cyan-400 active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-slate-200 hover:border-cyan-400 active:scale-95 transition"
           >
-            <ArrowDown className="h-3.5 w-3.5" /> Move Down
+            <ArrowDown className="h-3.5 w-3.5 shrink-0" /> Move Down
           </button>
           <button
             type="button"
             onClick={stopLiftMotion}
-            className="flex items-center justify-center gap-1 rounded-xl border border-[#FF6B2C]/60 bg-[#FF6B2C]/15 py-2.5 text-[11px] font-extrabold text-[#FF6B2C] active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#FF6B2C]/60 bg-[#FF6B2C]/15 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-[#FF6B2C] active:scale-95 transition"
           >
-            <Square className="h-3 w-3 fill-current" /> Stop
+            <Square className="h-3 w-3 fill-current shrink-0" /> Stop
           </button>
 
           <button
             type="button"
             onClick={() => setActiveScreen('entry')}
-            className="flex items-center justify-center gap-1 rounded-xl bg-emerald-500 py-2.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110 active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-slate-950 hover:brightness-110 active:scale-95 transition"
           >
-            <CarFront className="h-3.5 w-3.5" /> Park
+            <CarFront className="h-3.5 w-3.5 shrink-0" /> Park
           </button>
           <button
             type="button"
@@ -269,9 +269,9 @@ export default function TowerVisualizerScreen() {
                 setActiveScreen('exit');
               }
             }}
-            className="flex items-center justify-center gap-1 rounded-xl border border-cyan-400/50 bg-[#07161C] py-2.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-cyan-400/50 bg-[#07161C] px-2 py-2 text-xs sm:text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/15 active:scale-95 transition"
           >
-            <LogOut className="h-3.5 w-3.5" /> Retrieve
+            <LogOut className="h-3.5 w-3.5 shrink-0" /> Retrieve
           </button>
           <button
             type="button"
@@ -279,9 +279,9 @@ export default function TowerVisualizerScreen() {
               triggerEmergencyStop();
               setActiveScreen('emergency');
             }}
-            className="flex items-center justify-center gap-1 rounded-xl bg-red-600 py-2.5 text-[11px] font-extrabold text-white hover:bg-red-700 active:scale-95 transition"
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-red-600 px-2 py-2 text-xs sm:text-[11px] font-extrabold text-white hover:bg-red-700 active:scale-95 transition"
           >
-            <OctagonAlert className="h-3.5 w-3.5" /> E-Stop
+            <OctagonAlert className="h-3.5 w-3.5 shrink-0" /> E-Stop
           </button>
         </div>
       </section>

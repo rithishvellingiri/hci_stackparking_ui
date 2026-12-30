@@ -79,28 +79,28 @@ export default function EmergencyScreen() {
         )}
       </section>
 
-      <section className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3">
+      <section className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5 sm:p-3">
           <div className="flex items-center gap-1 text-[10px] font-bold text-cyan-300">
-            <Gauge className="h-3.5 w-3.5" /> Pressure
+            <Gauge className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" /> Pressure
           </div>
-          <div className="font-mono-tech mt-1 text-sm font-extrabold text-white">
+          <div className="font-mono-tech mt-1 text-xs sm:text-sm font-extrabold text-white">
             {emergencyStopped ? '0 BAR' : '185 BAR'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3">
+        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5 sm:p-3">
           <div className="flex items-center gap-1 text-[10px] font-bold text-cyan-300">
-            <Cpu className="h-3.5 w-3.5" /> Sensors
+            <Cpu className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" /> Sensors
           </div>
-          <div className="font-mono-tech mt-1 text-sm font-extrabold text-white">18 / 18 OK</div>
+          <div className="font-mono-tech mt-1 text-xs sm:text-sm font-extrabold text-white">18 / 18</div>
         </div>
 
-        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3">
+        <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-2.5 sm:p-3">
           <div className="flex items-center gap-1 text-[10px] font-bold text-cyan-300">
-            <Activity className="h-3.5 w-3.5" /> Maint
+            <Activity className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" /> Maint
           </div>
-          <div className="font-mono-tech mt-1 text-sm font-extrabold text-amber-300">
+          <div className="font-mono-tech mt-1 text-xs sm:text-sm font-extrabold text-amber-300">
             {maintenanceCount} Bays
           </div>
         </div>

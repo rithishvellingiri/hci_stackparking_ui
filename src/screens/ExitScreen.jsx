@@ -175,7 +175,7 @@ export default function ExitScreen() {
           return (
             <div
               key={slot.id}
-              className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3.5 flex items-center justify-between gap-3"
+              className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2.5"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#07161C] border border-[#183844] text-[#FF6B2C]">

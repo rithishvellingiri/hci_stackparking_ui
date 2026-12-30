@@ -71,7 +71,7 @@ export default function EntryScreen() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-extrabold text-white">Park Vehicle</h1>
           <p className="text-[11px] text-slate-400">
@@ -119,7 +119,7 @@ export default function EntryScreen() {
       )}
 
       <form onSubmit={handleAutoPark} className="space-y-4">
-        <div className="space-y-3.5 rounded-2xl border border-[#183844] bg-[#0B1D24] p-4">
+        <div className="space-y-3.5 rounded-2xl border border-[#183844] bg-[#0B1D24] p-3.5 sm:p-4">
           <div>
             <label htmlFor="plate-input" className="block text-[11px] font-bold uppercase tracking-wider text-cyan-300 mb-1.5">
               Registration Number
