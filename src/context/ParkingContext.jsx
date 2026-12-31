@@ -298,10 +298,11 @@ export function ParkingProvider({ children }) {
     showToast('Lift movement stopped.', 'warning');
   }, [clearSimTimer, showToast]);
 
-  // PARK VEHICLE SIMULATION (Driver role only)
+  // PARK VEHICLE SIMULATION (Driver role, or Operator Check-In of reserved slot)
   const startParkVehicle = useCallback(
-    (vehicleInfo, preferredSlotId = null) => {
-      if (stateRef.current.userRole !== 'driver') {
+    (vehicleInfo, preferredSlotId = null, options = {}) => {
+      const fromReservation = Boolean(options?.fromReservation);
+      if (!fromReservation && stateRef.current.userRole !== 'driver') {
         playParkingSound('warning', stateRef.current.soundEnabled);
         showToast('Switch to Driver App role to park a vehicle.', 'warning');
         return false;
@@ -347,7 +348,11 @@ export function ParkingProvider({ children }) {
         return false;
       }
 
-      const compat = isSlotCompatible(targetSlot, vehicleInfo.type, dims);
+      const slotForCompat =
+        fromReservation && targetSlot.status === 'reserved'
+          ? { ...targetSlot, status: 'available' }
+          : targetSlot;
+      const compat = isSlotCompatible(slotForCompat, vehicleInfo.type, dims);
       if (!compat.ok) {
         playParkingSound('warning', stateRef.current.soundEnabled);
         showToast(compat.reason, 'error');
@@ -438,15 +443,17 @@ export function ParkingProvider({ children }) {
             stageLabel: `Lift Ready at Ground Bay G (Parked ${cleanPlate} → ${targetSlot.id})`,
             etaSeconds: 0,
           });
-          setEntryDraft({
-            plate: '',
-            type: 'sedan',
-            owner: '',
-            heightM: VEHICLE_TYPES.sedan.heightM,
-            lengthM: VEHICLE_TYPES.sedan.lengthM,
-            weightKg: VEHICLE_TYPES.sedan.maxWeightKg,
-            selectedSlotId: null,
-          });
+          if (!fromReservation) {
+            setEntryDraft({
+              plate: '',
+              type: 'sedan',
+              owner: '',
+              heightM: VEHICLE_TYPES.sedan.heightM,
+              lengthM: VEHICLE_TYPES.sedan.lengthM,
+              weightKg: VEHICLE_TYPES.sedan.maxWeightKg,
+              selectedSlotId: null,
+            });
+          }
           addHistory({
             plate: cleanPlate,
             type: newVehicle.type,
@@ -882,14 +889,13 @@ export function ParkingProvider({ children }) {
   const checkInReservation = useCallback(
     (slotId) => {
       const slot = stateRef.current.slots.find((s) => s.id === slotId);
-      if (!slot || slot.status !== 'reserved' || !slot.reservation) return;
+      if (!slot || slot.status !== 'reserved' || !slot.reservation) return false;
       const res = slot.reservation;
-      setSlots((prev) =>
-        prev.map((s) => (s.id === slotId ? { ...s, status: 'available', reservation: null } : s))
+      return startParkVehicle(
+        { plate: res.plate, type: res.type, owner: res.owner },
+        slotId,
+        { fromReservation: true }
       );
-      setTimeout(() => {
-        startParkVehicle({ plate: res.plate, type: res.type, owner: res.owner }, slotId);
-      }, 50);
     },
     [startParkVehicle]
   );

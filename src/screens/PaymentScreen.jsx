@@ -207,14 +207,16 @@ export default function PaymentScreen() {
           <CarFront className="mx-auto h-9 w-9 text-cyan-400/70" />
           <div className="text-sm font-bold text-white">No vehicle at Exit Gate G</div>
           <p className="text-xs text-slate-400">
-            Retrieve a parked vehicle first — its bill appears here automatically.
+            {isOperator
+              ? 'Dispatch an exit from the Live Tower screen to clear vehicles at Bay G.'
+              : 'Retrieve a parked vehicle first — its bill appears here automatically.'}
           </p>
           <button
             type="button"
-            onClick={() => setActiveScreen('exit')}
+            onClick={() => setActiveScreen(isOperator ? 'tower' : 'exit')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B2C] px-4 py-2.5 text-xs font-extrabold text-slate-950"
           >
-            <span>Go to Retrieval</span>
+            <span>{isOperator ? 'Go to Tower Console' : 'Go to Retrieval'}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
