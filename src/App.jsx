@@ -16,6 +16,7 @@ import {
   History,
   ShieldAlert,
   Grid3X3,
+  ArrowLeft,
 } from 'lucide-react';
 import { ParkingProvider, useParking } from './context/ParkingContext';
 import WelcomeScreen from './screens/WelcomeScreen';

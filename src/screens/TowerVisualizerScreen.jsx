@@ -517,8 +517,9 @@ export default function TowerVisualizerScreen() {
               ) : (
                 <button
                   type="button"
+                  disabled={liftState.active || emergencyStopped}
                   onClick={() => startRetrieveVehicle(inspectedSlot.id)}
-                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950"
+                  className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Retrieve to Bay G
                 </button>
@@ -534,28 +535,23 @@ export default function TowerVisualizerScreen() {
                   Window: {inspectedSlot.reservation.window}
                 </div>
               </div>
-              {isOperator ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => checkInReservation(inspectedSlot.id)}
-                    className="flex items-center justify-center gap-1 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950"
-                  >
-                    <LogIn className="h-3.5 w-3.5" /> Check-In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cancelReservation(inspectedSlot.id)}
-                    className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 py-2.5 text-xs font-bold text-rose-200"
-                  >
-                    <XCircle className="h-3.5 w-3.5" /> Cancel Book
-                  </button>
-                </div>
-              ) : (
-                <div className="text-[11px] text-amber-200">
-                  Reserved bay. Use Exit/Check-in or switch to Operator to manage booking.
-                </div>
-              )}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={liftState.active || emergencyStopped}
+                  onClick={() => checkInReservation(inspectedSlot.id)}
+                  className="flex items-center justify-center gap-1 rounded-xl bg-emerald-400 py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
+                >
+                  <LogIn className="h-3.5 w-3.5" /> Check-In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => cancelReservation(inspectedSlot.id)}
+                  className="flex items-center justify-center gap-1 rounded-xl border border-rose-500/40 bg-rose-500/15 py-2.5 text-xs font-bold text-rose-200"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> Cancel Book
+                </button>
+              </div>
             </>
           ) : isOperator ? (
             <button

@@ -8,6 +8,7 @@ import {
   Zap,
   ArrowRight,
   AlertTriangle,
+  OctagonAlert,
 } from 'lucide-react';
 import { useParking } from '../context/ParkingContext';
 import { VEHICLE_TYPES, calculateParkingCharge } from '../data/parkingConfig';
@@ -64,6 +65,29 @@ export default function ExitScreen() {
           {allOccupied.length} Active
         </span>
       </div>
+
+      {emergencyStopped && (
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-red-400 bg-red-600/20 p-3.5 text-xs">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <OctagonAlert className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="font-extrabold text-red-200">
+                EMERGENCY STOP ACTIVE — Retrieval Locked
+              </div>
+              <div className="text-[11px] text-red-200/85 mt-0.5">
+                All lift motors are locked. Operator must reset E-STOP before retrieving cars.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveScreen('emergency')}
+            className="shrink-0 rounded-xl bg-red-500 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-red-400"
+          >
+            Safety
+          </button>
+        </div>
+      )}
 
       {pendingExit && (
         <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3.5 space-y-2">

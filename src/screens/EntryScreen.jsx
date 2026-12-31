@@ -8,6 +8,7 @@ import {
   Zap,
   ShieldCheck,
   QrCode,
+  OctagonAlert,
 } from 'lucide-react';
 import { useParking } from '../context/ParkingContext';
 import {
@@ -91,6 +92,29 @@ export default function EntryScreen() {
           </button>
         </div>
       </div>
+
+      {emergencyStopped && (
+        <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-red-400 bg-red-600/20 p-3.5 text-xs">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <OctagonAlert className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="font-extrabold text-red-200">
+                EMERGENCY STOP ACTIVE — Parking Locked
+              </div>
+              <div className="text-[11px] text-red-200/85 mt-0.5">
+                All lift motors are locked. Operator must reset E-STOP before stacking cars.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveScreen('emergency')}
+            className="shrink-0 rounded-xl bg-red-500 px-2.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-red-400"
+          >
+            Safety
+          </button>
+        </div>
+      )}
 
       {lastParkedTicket && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-emerald-400/60 bg-emerald-500/10 p-3.5">
