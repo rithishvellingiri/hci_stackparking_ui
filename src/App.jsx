@@ -94,9 +94,9 @@ function VertiParkShell() {
     : ['slots', 'history', 'emergency'].includes(activeScreen);
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center sm:px-4 sm:py-5">
+    <div className="min-h-screen w-full flex items-center justify-center sm:px-4 sm:py-3">
       {/* Mobile App Frame (Full-screen on phones, sleek phone frame on desktop) */}
-      <div className="relative flex min-h-screen sm:min-h-0 sm:h-[820px] w-full sm:max-w-[430px] flex-col overflow-hidden bg-[#061318] text-slate-100 sm:rounded-[2.6rem] sm:border-[6px] sm:border-[#122D38] shadow-[0_25px_70px_rgba(0,0,0,0.65)] sm:ring-1 sm:ring-cyan-400/25">
+      <div className="relative flex h-[100dvh] sm:h-[min(820px,calc(100dvh-1.5rem))] w-full sm:max-w-[430px] flex-col overflow-hidden bg-[#061318] text-slate-100 sm:rounded-[2.6rem] sm:border-[6px] sm:border-[#122D38] shadow-[0_25px_70px_rgba(0,0,0,0.65)] sm:ring-1 sm:ring-cyan-400/25">
         {/* Subtle Phone Notch on desktop preview */}
         <div className="hidden sm:block mx-auto mt-2 mb-1 h-4 w-28 shrink-0 rounded-full bg-[#030A0D] border border-white/10" />
 

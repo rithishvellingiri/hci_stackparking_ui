@@ -78,7 +78,7 @@ export default function HistoryScreen() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <History className="h-4 w-4 text-cyan-400 shrink-0" />
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-mono-tech text-xs font-extrabold text-white truncate">
                       {item.plate}
                     </span>
