@@ -689,6 +689,54 @@ export function ParkingProvider({ children }) {
     [clearSimTimer, addHistory, showToast, announce]
   );
 
+  // Shift a parked vehicle 1 level up (+1) or down (-1) to the nearest compatible free bay
+  const shiftVehicleStep = useCallback(
+    (fromSlotId, direction) => {
+      if (stateRef.current.userRole !== 'operator') {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast('Operator role required to shift stacked vehicles.', 'warning');
+        return null;
+      }
+      const fromSlot = stateRef.current.slots.find((s) => s.id === fromSlotId);
+      if (!fromSlot || fromSlot.status !== 'occupied' || !fromSlot.vehicle) {
+        showToast('Select a parked vehicle first.', 'warning');
+        return null;
+      }
+
+      const candidates = stateRef.current.slots
+        .filter((s) => {
+          const dirOk = direction > 0 ? s.level > fromSlot.level : s.level < fromSlot.level;
+          return dirOk && isSlotCompatible(s, fromSlot.vehicle.type, fromSlot.vehicle).ok;
+        })
+        .sort((a, b) => {
+          const distA = Math.abs(a.level - fromSlot.level);
+          const distB = Math.abs(b.level - fromSlot.level);
+          if (distA !== distB) return distA - distB;
+          // Prefer same bay column (e.g. L1-A -> L2-A)
+          if ((a.bay === fromSlot.bay) !== (b.bay === fromSlot.bay)) {
+            return a.bay === fromSlot.bay ? -1 : 1;
+          }
+          return a.bay.localeCompare(b.bay);
+        });
+
+      if (candidates.length === 0) {
+        playParkingSound('warning', stateRef.current.soundEnabled);
+        showToast(
+          direction > 0
+            ? `No compatible free bay above Level ${fromSlot.level}.`
+            : `No compatible free bay below Level ${fromSlot.level}.`,
+          'warning'
+        );
+        return null;
+      }
+
+      const target = candidates[0];
+      const ok = moveVehicleBetweenSlots(fromSlotId, target.id);
+      return ok ? target.id : null;
+    },
+    [moveVehicleBetweenSlots, showToast]
+  );
+
   // BOOKING / RESERVATION (Driver role only)
   const reserveSlot = useCallback(
     (slotId, reservationInfo) => {
@@ -909,6 +957,7 @@ export function ParkingProvider({ children }) {
         startParkVehicle,
         startRetrieveVehicle,
         moveVehicleBetweenSlots,
+        shiftVehicleStep,
         reserveSlot,
         cancelReservation,
         checkInReservation,

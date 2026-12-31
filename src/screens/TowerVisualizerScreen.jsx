@@ -28,6 +28,7 @@ export default function TowerVisualizerScreen() {
     stopLiftMotion,
     startRetrieveVehicle,
     moveVehicleBetweenSlots,
+    shiftVehicleStep,
     checkInReservation,
     cancelReservation,
     toggleSlotMaintenance,
@@ -363,21 +364,50 @@ export default function TowerVisualizerScreen() {
               </div>
 
               {isOperator ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setMovingFromSlotId(inspectedSlot.id)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-cyan-200"
-                  >
-                    <MoveRight className="h-3.5 w-3.5" /> Move Level
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startRetrieveVehicle(inspectedSlot.id)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950"
-                  >
-                    <LogOut className="h-3.5 w-3.5" /> Dispatch Exit
-                  </button>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={liftState.active || emergencyStopped}
+                      onClick={() => {
+                        const nextId = shiftVehicleStep(inspectedSlot.id, 1);
+                        if (nextId) setInspectedSlotId(nextId);
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white hover:bg-blue-500 active:scale-95 disabled:opacity-40 transition"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" /> Shift Car Up
+                    </button>
+                    <button
+                      type="button"
+                      disabled={liftState.active || emergencyStopped}
+                      onClick={() => {
+                        const nextId = shiftVehicleStep(inspectedSlot.id, -1);
+                        if (nextId) setInspectedSlotId(nextId);
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-[#183844] bg-[#07161C] py-2.5 text-xs font-bold text-slate-200 hover:border-cyan-400 active:scale-95 disabled:opacity-40 transition"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" /> Shift Car Down
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={liftState.active || emergencyStopped}
+                      onClick={() => setMovingFromSlotId(inspectedSlot.id)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/10 py-2.5 text-xs font-bold text-cyan-200 disabled:opacity-40"
+                    >
+                      <MoveRight className="h-3.5 w-3.5" /> Pick Any Bay
+                    </button>
+                    <button
+                      type="button"
+                      disabled={liftState.active || emergencyStopped}
+                      onClick={() => startRetrieveVehicle(inspectedSlot.id)}
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FF6B2C] py-2.5 text-xs font-extrabold text-slate-950 disabled:opacity-40"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Dispatch Exit
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <button
