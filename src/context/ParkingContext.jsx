@@ -580,9 +580,14 @@ export function ParkingProvider({ children }) {
               etaSeconds: 0,
             });
             playParkingSound('success', stateRef.current.soundEnabled);
-            announce(`Vehicle ${vehicle.plate} ready at Exit Bay G. Please complete payment.`);
-            showToast(`${vehicle.plate} ready for collection at Bay G!`, 'success');
-            setActiveScreen('payment');
+            if (stateRef.current.userRole === 'driver') {
+              announce(`Vehicle ${vehicle.plate} ready at Exit Bay G. Please complete payment.`);
+              showToast(`${vehicle.plate} ready for collection at Bay G!`, 'success');
+              setActiveScreen('payment');
+            } else {
+              announce(`Vehicle ${vehicle.plate} dispatched to Exit Bay G.`);
+              showToast(`${vehicle.plate} at Exit Bay G — awaiting driver payment or gate release.`, 'success');
+            }
           }
         }
       }, 600);
@@ -889,6 +894,22 @@ export function ParkingProvider({ children }) {
     [startParkVehicle]
   );
 
+  const releaseExitGateByOperator = useCallback(() => {
+    if (stateRef.current.userRole !== 'operator' || !pendingExit) return;
+    const { vehicle, fromSlotId } = pendingExit;
+    addHistory({
+      plate: vehicle.plate,
+      type: vehicle.type,
+      slotId: fromSlotId,
+      action: 'Exited',
+      amount: 0,
+    });
+    setPendingExit(null);
+    playParkingSound('success', stateRef.current.soundEnabled);
+    announce(`Exit gate released by operator for ${vehicle.plate}.`);
+    showToast(`Gate released for ${vehicle.plate} (Operator clearance).`, 'success');
+  }, [pendingExit, addHistory, showToast, announce]);
+
   const completePayment = useCallback(
     (method = 'UPI') => {
       if (stateRef.current.userRole !== 'driver') {
@@ -1044,6 +1065,7 @@ export function ParkingProvider({ children }) {
         cancelReservation,
         checkInReservation,
         completePayment,
+        releaseExitGateByOperator,
         triggerEmergencyStop,
         resetEmergencyStop,
         toggleSlotMaintenance,

@@ -12,8 +12,16 @@ import {
 import { useParking } from '../context/ParkingContext';
 
 export default function PaymentScreen() {
-  const { pendingExit, lastReceipt, completePayment, setActiveScreen } = useParking();
+  const {
+    userSession,
+    pendingExit,
+    lastReceipt,
+    completePayment,
+    releaseExitGateByOperator,
+    setActiveScreen,
+  } = useParking();
   const [method, setMethod] = useState('UPI');
+  const isOperator = userSession.role === 'operator';
 
   const methods = [
     { id: 'UPI', label: 'UPI / QR', icon: QrCode },
@@ -90,38 +98,64 @@ export default function PaymentScreen() {
           </div>
 
           <div className="rounded-2xl border border-[#183844] bg-[#0B1D24] p-4 space-y-3">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-              Payment Method
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {methods.map((m) => {
-                const Icon = m.icon;
-                return (
+            {isOperator ? (
+              <>
+                <div className="text-xs text-amber-200">
+                  Operator View: Driver pays at kiosk/app, or you can override &amp; release the exit gate.
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <button
-                    key={m.id}
                     type="button"
-                    onClick={() => setMethod(m.id)}
-                    className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs font-bold transition ${
-                      method === m.id
-                        ? 'border-emerald-400 bg-emerald-500/15 text-white'
-                        : 'border-[#183844] bg-[#07161C] text-slate-300'
-                    }`}
+                    onClick={releaseExitGateByOperator}
+                    className="rounded-xl bg-emerald-400 py-3 text-xs font-extrabold text-slate-950"
                   >
-                    <Icon className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span>{m.label}</span>
+                    Release Gate
                   </button>
-                );
-              })}
-            </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveScreen('tower')}
+                    className="rounded-xl border border-[#183844] bg-[#07161C] py-3 text-xs font-bold text-cyan-200"
+                  >
+                    Back to Tower
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                  Payment Method
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {methods.map((m) => {
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMethod(m.id)}
+                        className={`flex items-center gap-2 rounded-xl border p-3 text-left text-xs font-bold transition ${
+                          method === m.id
+                            ? 'border-emerald-400 bg-emerald-500/15 text-white'
+                            : 'border-[#183844] bg-[#07161C] text-slate-300'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 text-emerald-400 shrink-0" />
+                        <span>{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <button
-              type="button"
-              onClick={() => completePayment(method)}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.98] transition"
-            >
-              <CheckCircle2 className="h-5 w-5" />
-              <span>Pay ₹{pendingExit.charge.total} &amp; Open Gate</span>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => completePayment(method)}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg hover:brightness-110 active:scale-[0.98] transition"
+                >
+                  <CheckCircle2 className="h-5 w-5" />
+                  <span>Pay ₹{pendingExit.charge.total} &amp; Open Gate</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       ) : lastReceipt ? (

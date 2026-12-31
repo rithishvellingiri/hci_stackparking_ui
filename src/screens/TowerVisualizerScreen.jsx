@@ -29,6 +29,8 @@ export default function TowerVisualizerScreen() {
     startRetrieveVehicle,
     moveVehicleBetweenSlots,
     shiftVehicleStep,
+    pendingExit,
+    releaseExitGateByOperator,
     checkInReservation,
     cancelReservation,
     toggleSlotMaintenance,
@@ -95,6 +97,37 @@ export default function TowerVisualizerScreen() {
           </button>
         ) : null}
       </div>
+
+      {isOperator && pendingExit && (
+        <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-extrabold text-white truncate">
+                Exit Bay G: {pendingExit.vehicle.plate}
+              </div>
+              <div className="text-[11px] text-emerald-200">
+                Dispatched from {pendingExit.fromSlotId} • Bill ₹{pendingExit.charge.total} (Awaiting Driver)
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={releaseExitGateByOperator}
+              className="rounded-xl bg-emerald-400 py-2 text-[11px] font-extrabold text-slate-950 hover:brightness-110"
+            >
+              Release Gate (Clear)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveScreen('welcome')}
+              className="rounded-xl border border-cyan-400/40 bg-[#07161C] py-2 text-[11px] font-bold text-cyan-200"
+            >
+              Switch to Driver
+            </button>
+          </div>
+        </div>
+      )}
 
       {movingFromSlotId && moveSourceSlot?.vehicle && (
         <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3 space-y-2">
