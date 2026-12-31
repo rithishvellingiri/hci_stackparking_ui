@@ -97,6 +97,7 @@ export function ParkingProvider({ children }) {
 
   const simTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
+  const inTransitRef = useRef(null); // { vehicle, fallbackSlotId }
   const stateRef = useRef({});
 
   stateRef.current = {
@@ -591,7 +592,7 @@ export function ParkingProvider({ children }) {
     [pendingExit, clearSimTimer, showToast, announce]
   );
 
-  // STACK MANAGEMENT: Move parked vehicle between levels (Operator role only)
+  // STACK MANAGEMENT: Move parked vehicle via Ground Bay G (Retrieve to Bay G -> Re-verify -> Stack to Target)
   const moveVehicleBetweenSlots = useCallback(
     (fromSlotId, toSlotId) => {
       if (stateRef.current.userRole !== 'operator') {
@@ -622,22 +623,25 @@ export function ParkingProvider({ children }) {
       }
 
       const movingVehicle = fromSlot.vehicle;
+      inTransitRef.current = { vehicle: movingVehicle, fallbackSlotId: fromSlotId };
       clearSimTimer();
       playParkingSound('lift', stateRef.current.soundEnabled);
-      announce(`Moving ${movingVehicle.plate} from ${fromSlotId} to ${toSlotId}.`);
-
-      let currLvl = fromSlot.level;
-      setSlots((prev) =>
-        prev.map((s) => (s.id === fromSlotId ? { ...s, status: 'available', vehicle: null } : s))
+      announce(
+        `Moving ${movingVehicle.plate} from ${fromSlotId} via Bay G to ${toSlotId}.`
       );
+
+      let currLvl = stateRef.current.liftState.level;
+      let phase = currLvl === fromSlot.level ? 'extract' : 'fetch';
+      // Phases: 'fetch' (to fromSlot.level) -> 'extract' -> 'toBayG' (descend to 0) -> 'verifyBayG' -> 'ascendTarget' -> 'insertTarget'
+
       setLiftState({
         active: true,
         mode: 'move',
         level: currLvl,
         targetSlotId: toSlotId,
         vehiclePlate: movingVehicle.plate,
-        stageLabel: `Transferring ${movingVehicle.plate}: ${fromSlotId} → ${toSlotId}`,
-        etaSeconds: Math.abs(toSlot.level - fromSlot.level) + 1,
+        stageLabel: `Dispatching lift to ${fromSlotId}...`,
+        etaSeconds: Math.abs(fromSlot.level - currLvl) + fromSlot.level + toSlot.level + 2,
       });
 
       simTimerRef.current = setInterval(() => {
@@ -645,19 +649,86 @@ export function ParkingProvider({ children }) {
           clearSimTimer();
           return;
         }
-        if (currLvl !== toSlot.level) {
-          currLvl += toSlot.level > currLvl ? 1 : -1;
-          setLiftState({
-            active: true,
-            mode: 'move',
+
+        if (phase === 'fetch') {
+          if (currLvl !== fromSlot.level) {
+            currLvl += fromSlot.level > currLvl ? 1 : -1;
+            setLiftState((prev) => ({
+              ...prev,
+              level: currLvl,
+              stageLabel: `Moving lift to ${fromSlotId} (L${currLvl})...`,
+              etaSeconds: Math.max(1, prev.etaSeconds - 1),
+            }));
+          } else {
+            phase = 'extract';
+            setSlots((prev) =>
+              prev.map((s) => (s.id === fromSlotId ? { ...s, status: 'available', vehicle: null } : s))
+            );
+            setLiftState((prev) => ({
+              ...prev,
+              level: currLvl,
+              stageLabel: `Retrieved ${movingVehicle.plate} from ${fromSlotId} → lowering to Bay G...`,
+              etaSeconds: currLvl + toSlot.level + 2,
+            }));
+          }
+        } else if (phase === 'extract') {
+          setSlots((prev) =>
+            prev.map((s) => (s.id === fromSlotId ? { ...s, status: 'available', vehicle: null } : s))
+          );
+          phase = 'toBayG';
+          setLiftState((prev) => ({
+            ...prev,
             level: currLvl,
-            targetSlotId: toSlotId,
-            vehiclePlate: movingVehicle.plate,
-            stageLabel: `Shifting ${movingVehicle.plate} through Level ${currLvl}...`,
-            etaSeconds: Math.abs(toSlot.level - currLvl) + 1,
-          });
+            stageLabel: `Retrieved ${movingVehicle.plate} → descending to Bay G...`,
+            etaSeconds: currLvl + toSlot.level + 2,
+          }));
+        } else if (phase === 'toBayG') {
+          if (currLvl > 0) {
+            currLvl -= 1;
+            setLiftState((prev) => ({
+              ...prev,
+              level: currLvl,
+              stageLabel:
+                currLvl === 0
+                  ? `Bay G: Checking weight (${movingVehicle.weightKg}kg) & height (${movingVehicle.heightM}m)...`
+                  : `Lowering ${movingVehicle.plate} to Bay G (L${currLvl})...`,
+              etaSeconds: currLvl + toSlot.level + 1,
+            }));
+            if (currLvl === 0) {
+              phase = 'verifyBayG';
+            }
+          } else {
+            phase = 'verifyBayG';
+          }
+        } else if (phase === 'verifyBayG') {
+          phase = 'ascendTarget';
+          setLiftState((prev) => ({
+            ...prev,
+            level: 0,
+            stageLabel: `Bay G Verified (${VEHICLE_TYPES[movingVehicle.type]?.label}) → lifting to ${toSlotId}...`,
+            etaSeconds: toSlot.level + 1,
+          }));
+        } else if (phase === 'ascendTarget') {
+          if (currLvl < toSlot.level) {
+            currLvl += 1;
+            setLiftState((prev) => ({
+              ...prev,
+              level: currLvl,
+              stageLabel: `Elevating ${movingVehicle.plate} to ${toSlotId} (L${currLvl})...`,
+              etaSeconds: Math.max(1, toSlot.level - currLvl + 1),
+            }));
+          } else {
+            phase = 'insertTarget';
+            setLiftState((prev) => ({
+              ...prev,
+              level: currLvl,
+              stageLabel: `Placing ${movingVehicle.plate} into ${toSlotId}...`,
+              etaSeconds: 1,
+            }));
+          }
         } else {
           clearSimTimer();
+          inTransitRef.current = null;
           setSlots((prev) =>
             prev.map((s) =>
               s.id === toSlotId ? { ...s, status: 'occupied', vehicle: movingVehicle } : s
@@ -669,20 +740,20 @@ export function ParkingProvider({ children }) {
             level: 0,
             targetSlotId: null,
             vehiclePlate: null,
-            stageLabel: `Lift Ready at Ground Bay G`,
+            stageLabel: `Lift Ready at Bay G (Moved ${movingVehicle.plate}: ${fromSlotId} → ${toSlotId})`,
             etaSeconds: 0,
           });
           addHistory({
             plate: movingVehicle.plate,
             type: movingVehicle.type,
-            slotId: `${fromSlotId} → ${toSlotId}`,
+            slotId: `${fromSlotId} → Bay G → ${toSlotId}`,
             action: 'Moved',
             amount: null,
           });
           playParkingSound('success', stateRef.current.soundEnabled);
-          showToast(`Moved ${movingVehicle.plate} to ${toSlotId}!`, 'success');
+          showToast(`Moved ${movingVehicle.plate} via Bay G to ${toSlotId}!`, 'success');
         }
-      }, 600);
+      }, 520);
 
       return true;
     },
@@ -870,6 +941,17 @@ export function ParkingProvider({ children }) {
       playParkingSound('warning', stateRef.current.soundEnabled);
       showToast('Only Tower Operator can reset Emergency Stop.', 'error');
       return;
+    }
+    if (inTransitRef.current) {
+      const { vehicle, fallbackSlotId } = inTransitRef.current;
+      setSlots((prev) =>
+        prev.map((s) =>
+          s.id === fallbackSlotId && s.status === 'available'
+            ? { ...s, status: 'occupied', vehicle }
+            : s
+        )
+      );
+      inTransitRef.current = null;
     }
     setEmergencyStopped(false);
     setLiftState({

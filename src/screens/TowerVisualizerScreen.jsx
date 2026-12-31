@@ -44,17 +44,26 @@ export default function TowerVisualizerScreen() {
   const [movingFromSlotId, setMovingFromSlotId] = useState(null);
 
   const inspectedSlot = slots.find((s) => s.id === inspectedSlotId) || slots[0];
+  const moveSourceSlot = movingFromSlotId ? slots.find((s) => s.id === movingFromSlotId) : null;
+  const moveCompatibleSlots =
+    moveSourceSlot && moveSourceSlot.vehicle
+      ? slots.filter(
+          (s) =>
+            s.id !== moveSourceSlot.id &&
+            isSlotCompatible(s, moveSourceSlot.vehicle.type, moveSourceSlot.vehicle).ok
+        )
+      : [];
 
   const handleRackSlotClick = (slot) => {
     setInspectedSlotId(slot.id);
 
     if (movingFromSlotId && movingFromSlotId !== slot.id) {
-      if (slot.status === 'available') {
+      const source = slots.find((s) => s.id === movingFromSlotId);
+      const compat = isSlotCompatible(slot, source?.vehicle?.type || 'sedan', source?.vehicle);
+      if (compat.ok) {
         const ok = moveVehicleBetweenSlots(movingFromSlotId, slot.id);
         if (ok) setMovingFromSlotId(null);
       } else {
-        const source = slots.find((s) => s.id === movingFromSlotId);
-        const compat = isSlotCompatible(slot, source?.vehicle?.type || 'sedan', source?.vehicle);
         showToast(compat.reason, 'warning');
       }
     }
@@ -87,19 +96,51 @@ export default function TowerVisualizerScreen() {
         ) : null}
       </div>
 
-      {movingFromSlotId && (
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3">
-          <span className="text-[11px] text-white">
-            Tap any <strong className="text-emerald-300">FREE</strong> bay to move{' '}
-            <strong className="font-mono-tech">{movingFromSlotId}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => setMovingFromSlotId(null)}
-            className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-slate-200"
-          >
-            Cancel
-          </button>
+      {movingFromSlotId && moveSourceSlot?.vehicle && (
+        <div className="rounded-2xl border border-emerald-400/50 bg-emerald-500/15 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] text-white">
+              Moving <strong className="font-mono-tech text-cyan-300">{moveSourceSlot.vehicle.plate}</strong>{' '}
+              <span className="rounded bg-[#07161C] px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                {VEHICLE_TYPES[moveSourceSlot.vehicle.type]?.label} • {moveSourceSlot.vehicle.weightKg}kg
+              </span>
+              <div className="text-[10px] text-emerald-200 mt-0.5">
+                Via Bay G → Only compatible bays shown below ({moveCompatibleSlots.length} eligible):
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMovingFromSlotId(null)}
+              className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] text-slate-200 shrink-0"
+            >
+              Cancel
+            </button>
+          </div>
+
+          {moveCompatibleSlots.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {moveCompatibleSlots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    const ok = moveVehicleBetweenSlots(movingFromSlotId, s.id);
+                    if (ok) {
+                      setMovingFromSlotId(null);
+                      setInspectedSlotId(s.id);
+                    }
+                  }}
+                  className="font-mono-tech rounded-lg border border-emerald-400/60 bg-emerald-500/20 px-2 py-1 text-[10px] font-extrabold text-emerald-200 hover:bg-emerald-400 hover:text-slate-950 transition"
+                >
+                  {s.id}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="text-[11px] text-rose-300">
+              No compatible free bay available for this vehicle&apos;s size/weight.
+            </div>
+          )}
         </div>
       )}
 
@@ -122,7 +163,12 @@ export default function TowerVisualizerScreen() {
             if (!slot) return null;
             const isTarget = liftState.targetSlotId === slot.id;
             const isInspected = inspectedSlotId === slot.id;
-            const canMoveInto = movingFromSlotId && slot.status === 'available';
+            const isMoving = Boolean(movingFromSlotId && moveSourceSlot?.vehicle && slot.id !== movingFromSlotId);
+            const compatForMove = isMoving
+              ? isSlotCompatible(slot, moveSourceSlot.vehicle.type, moveSourceSlot.vehicle)
+              : null;
+            const canMoveInto = Boolean(isMoving && compatForMove?.ok);
+            const blockedForMove = Boolean(isMoving && slot.status === 'available' && !compatForMove?.ok);
 
             return (
               <button
@@ -132,16 +178,18 @@ export default function TowerVisualizerScreen() {
                   isTarget
                     ? 'border-[#FF6B2C] bg-[#FF6B2C]/20 ring-1 ring-[#FF6B2C]'
                     : canMoveInto
-                      ? 'border-emerald-400 bg-emerald-500/20 animate-pulse'
-                      : isInspected
-                        ? 'border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400'
-                        : slot.status === 'occupied'
-                          ? 'border-rose-500/40 bg-rose-500/15'
-                          : slot.status === 'reserved'
-                            ? 'border-amber-400/50 bg-amber-500/15'
-                            : slot.status === 'maintenance'
-                              ? 'border-slate-700 bg-slate-800/50 opacity-60'
-                              : 'border-emerald-500/30 bg-[#0B1D24]'
+                      ? 'border-emerald-400 bg-emerald-500/25 ring-1 ring-emerald-400 animate-pulse'
+                      : blockedForMove
+                        ? 'border-slate-700 bg-[#07161C] opacity-40 cursor-not-allowed'
+                        : isInspected
+                          ? 'border-cyan-400 bg-cyan-500/20 ring-1 ring-cyan-400'
+                          : slot.status === 'occupied'
+                            ? 'border-rose-500/40 bg-rose-500/15'
+                            : slot.status === 'reserved'
+                              ? 'border-amber-400/50 bg-amber-500/15'
+                              : slot.status === 'maintenance'
+                                ? 'border-slate-700 bg-slate-800/50 opacity-60'
+                                : 'border-emerald-500/30 bg-[#0B1D24]'
                 }`}
               >
                 <div className="flex items-center justify-between text-[9px]">
@@ -165,6 +213,8 @@ export default function TowerVisualizerScreen() {
                     <span className="text-emerald-300 flex items-center gap-0.5">
                       <MoveRight className="h-2.5 w-2.5" /> Move
                     </span>
+                  ) : blockedForMove ? (
+                    <span className="text-slate-400">Limit</span>
                   ) : (
                     <span className="text-emerald-400/80 flex items-center gap-0.5">
                       <CheckCircle2 className="h-2.5 w-2.5" /> Free
@@ -347,19 +397,41 @@ export default function TowerVisualizerScreen() {
 
           {inspectedSlot.status === 'occupied' && inspectedSlot.vehicle ? (
             <>
-              <div className="flex items-center justify-between rounded-xl border border-[#183844] bg-[#07161C] p-3">
-                <div className="flex items-center gap-2.5">
-                  <CarFront className="h-6 w-6 text-[#FF6B2C]" />
-                  <div>
-                    <div className="font-mono-tech text-sm font-extrabold text-white">
-                      {inspectedSlot.vehicle.plate}
-                    </div>
-                    <div className="text-[11px] text-slate-400">
-                      {VEHICLE_TYPES[inspectedSlot.vehicle.type]?.label} •{' '}
-                      {inspectedSlot.vehicle.heightM}m × {inspectedSlot.vehicle.lengthM}m •{' '}
-                      {inspectedSlot.vehicle.weightKg}kg
+              <div className="rounded-xl border border-[#183844] bg-[#07161C] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CarFront className="h-6 w-6 text-[#FF6B2C] shrink-0" />
+                    <div className="min-w-0">
+                      <div className="font-mono-tech text-sm font-extrabold text-white truncate">
+                        {inspectedSlot.vehicle.plate}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {inspectedSlot.vehicle.heightM}m × {inspectedSlot.vehicle.lengthM}m •{' '}
+                        {inspectedSlot.vehicle.weightKg}kg
+                      </div>
                     </div>
                   </div>
+                  <span className="rounded-lg bg-cyan-500/15 border border-cyan-400/30 px-2 py-1 text-[10px] font-extrabold text-cyan-200 shrink-0">
+                    {VEHICLE_TYPES[inspectedSlot.vehicle.type]?.label}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-1 pt-1 border-t border-[#183844] text-[10px]">
+                  <span className="text-slate-300 font-semibold">
+                    {inspectedSlot.vehicle.type === 'suv' || inspectedSlot.vehicle.weightKg > 1750 || inspectedSlot.vehicle.heightM > 1.65
+                      ? 'Allowed Levels: L1–L3 (High Rack)'
+                      : 'Allowed Levels: L1–L6 (All Racks)'}
+                  </span>
+                  <span className="text-emerald-300 font-bold">
+                    {
+                      slots.filter(
+                        (s) =>
+                          s.id !== inspectedSlot.id &&
+                          isSlotCompatible(s, inspectedSlot.vehicle.type, inspectedSlot.vehicle).ok
+                      ).length
+                    }{' '}
+                    compatible free
+                  </span>
                 </div>
               </div>
 
